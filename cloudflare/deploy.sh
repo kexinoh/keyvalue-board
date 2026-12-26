@@ -27,8 +27,12 @@ if [[ -z "$DB_ID" ]]; then
   DB_ID="$(npx --yes wrangler d1 info "$DB_NAME" --json 2>/dev/null | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")); console.log(d.uuid||d.database_id||"")' 2>/dev/null || true)"
 fi
 
-if [[ -n "$DB_ID" ]] && ! grep -q "database_id" wrangler.toml; then
-  printf 'database_id = "%s"\n' "$DB_ID" >> wrangler.toml
+if [[ -n "$DB_ID" ]]; then
+  if grep -qE '^[[:space:]]*database_id[[:space:]]*=' wrangler.toml; then
+    sed -i.bak -E "s|^[[:space:]]*database_id[[:space:]]*=.*|database_id = \"${DB_ID}\"|" wrangler.toml && rm -f wrangler.toml.bak
+  else
+    printf 'database_id = "%s"\n' "$DB_ID" >> wrangler.toml
+  fi
 fi
 
 echo "[2/4] Applying D1 migrations..."

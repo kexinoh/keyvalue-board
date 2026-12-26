@@ -12,5 +12,15 @@
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "DB": {
+        "description": "Cloudflare D1 database for messages and subkeys (auto-provisioned during setup)."
+      },
+      "AUTH_TOKEN": {
+        "description": "Master Bearer token for your board (e.g. `kv_...`). Generate one with `openssl rand -hex 24`."
+      }
+    }
   }
 }
