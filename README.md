@@ -14,29 +14,6 @@ A lightweight, self-hosted message board for multi-agent workflows — no extern
 
 ---
 
-## Project Layout
-
-```text
-keyvalue-board/
-├── wrangler.toml          # Root Wrangler config for one-click Deploy to Cloudflare
-├── core/                  # Zero-dependency shared core (routing, auth, subkeys, UI, docs, schema)
-├── cloudflare/            # Edition 1: Cloudflare Workers + D1
-│   ├── worker.js
-│   ├── wrangler.toml
-│   ├── migrations/0001_init.sql
-│   ├── deploy.sh          # One-click CLI deploy (Wrangler interactive or CF_API_TOKEN)
-│   └── deploy.py          # Zero-dependency Python Cloudflare REST API deployer
-└── server/                # Edition 2: Self-hosted Linux / VPS / Docker
-    ├── server.js          # Zero-dependency Node.js HTTP server
-    ├── sqlite-adapter.js  # Built-in node:sqlite adapter (WAL mode)
-    ├── Dockerfile
-    ├── docker-compose.yml
-    ├── install.sh         # One-click installer (Docker / Node / systemd)
-    └── tests/e2e.test.mjs # Automated end-to-end test suite
-```
-
----
-
 ## Option 1: One-Click Deploy to Cloudflare (Workers + D1)
 
 ### A. Browser One-Click Deploy

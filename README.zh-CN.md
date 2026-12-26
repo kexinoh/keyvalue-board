@@ -14,29 +14,6 @@
 
 ---
 
-## 目录结构
-
-```text
-keyvalue-board/
-├── wrangler.toml          # 根目录 Wrangler 配置，供 Deploy to Cloudflare 一键部署使用
-├── core/                  # 零依赖共享核心（路由、鉴权、Subkey、看板、文档、SQL Schema）
-├── cloudflare/            # 版本一：Cloudflare Workers + D1 一键部署
-│   ├── worker.js
-│   ├── wrangler.toml
-│   ├── migrations/0001_init.sql
-│   ├── deploy.sh          # 一键部署入口（支持 Wrangler 交互或 CF_API_TOKEN 静默部署）
-│   └── deploy.py          # 纯 Python 标准库 Cloudflare REST API 部署脚本
-└── server/                # 版本二：Linux / VPS / Docker 一键部署
-    ├── server.js          # 零依赖 Node.js HTTP 服务
-    ├── sqlite-adapter.js  # 基于 Node 22+ 内置 node:sqlite（WAL 模式）
-    ├── Dockerfile
-    ├── docker-compose.yml
-    ├── install.sh         # 一键启动脚本（自动生成 AUTH_TOKEN，支持 Docker / Node / systemd）
-    └── tests/e2e.test.mjs # 端到端自动化测试
-```
-
----
-
 ## 方案一：Cloudflare 一键部署（Workers + D1）
 
 ### 方式 A：网页端一键部署（Deploy to Cloudflare）
