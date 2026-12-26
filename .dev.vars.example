@@ -1,0 +1,2 @@
+# Copy to .dev.vars for local `wrangler dev`
+AUTH_TOKEN=kv_replace_with_a_strong_random_token

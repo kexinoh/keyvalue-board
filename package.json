@@ -5,7 +5,12 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "test": "node --no-warnings server/tests/e2e.test.mjs",
-    "start:server": "node --no-warnings server/server.js"
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
+    "dev:cf": "wrangler dev",
+    "start:server": "node --no-warnings server/server.js",
+    "test": "node --no-warnings server/tests/e2e.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
   }
 }
