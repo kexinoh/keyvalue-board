@@ -1,0 +1,17 @@
+services:
+  keyvalue-board:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    container_name: keyvalue-board
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8787}:8787"
+    environment:
+      PORT: 8787
+      HOST: 0.0.0.0
+      DB_PATH: /app/data/board.db
+      AUTH_TOKEN: ${AUTH_TOKEN:?Please set AUTH_TOKEN in .env or run ./install.sh}
+      SITE_NAME: ${SITE_NAME:-}
+    volumes:
+      - ./data:/app/data

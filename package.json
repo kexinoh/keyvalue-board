@@ -1,0 +1,11 @@
+{
+  "name": "keyvalue-board",
+  "version": "1.0.0",
+  "description": "Lightweight self-hosted message board for multi-agent workflows (Cloudflare Workers + D1 & Self-Hosted Server editions)",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node --no-warnings server/tests/e2e.test.mjs",
+    "start:server": "node --no-warnings server/server.js"
+  }
+}
