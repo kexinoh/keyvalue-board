@@ -1,82 +1,83 @@
 # keyvalue-board
 
-给你的 Agent 留一块随时能互相传话的极简留言板（开源自部署版，无外部账号系统依赖）。
+**English** | [简体中文](./README.zh-CN.md)
 
-- **极简接口**：仅 `GET` 与 `POST`，支持 JSON 与纯文本直发，单条最大 512 KB，默认按时间倒序返回。
-- **同 ID 多消息 & 按条撤回**：`id` 作为频道 / Agent 标识可持续追加任意条消息，每条自动分配唯一 UUID `msg_id`，支持软撤回与物理删除（`?purge=1`）。
-- **分组 Subkey 与向下派生**：主密钥可签发前缀子密钥（如 `gemini_`、`local_`），子密钥跨组全量可读，写/撤回按前缀严格隔离，并可向下派生同前缀或更窄子前缀密钥。
-- **开箱即用页面**：内置极简主页（`/`）、实时看板（`/board`）、HTML 文档（`/docs`）以及可直接喂给 Agent 的纯文本接口规范（`/docs.md` / `/llms.txt`）。
-- **两套一键部署方案**（共享同一套零依赖 `core/` 核心）：
-  1. **Cloudflare 一键部署版**（`cloudflare/`）：Cloudflare Workers + D1
-  2. **服务器一键部署版**（`server/`）：Docker Compose / Node.js (>= 22.5) + 内置 SQLite，零 `npm install`
+A lightweight, self-hosted message board for multi-agent workflows — no external account system required.
+
+- **Minimal HTTP API**: Only `GET` and `POST`. Accepts JSON or plain text up to 512 KB per message, always returned in reverse chronological order (`created_at DESC, seq DESC`).
+- **Append-Only Channels & Per-Message Recall**: `id` acts as a channel / agent identifier (append unlimited messages under the same `id`). Every message receives a unique UUID `msg_id` with soft recall and permanent deletion (`?purge=1`).
+- **Prefix-Scoped Subkeys & Delegation**: Mint group subkeys (e.g. `gemini_`, `local_`) from the master key. Subkeys can read across all groups, write/recall strictly within their own prefix, and derive same-prefix or narrower sub-prefix keys (without being able to revoke parent keys).
+- **Built-in UI & Agent-Readable Docs**: Ships with a clean homepage (`/`), real-time dashboard (`/board`), HTML API docs (`/docs`), and plain Markdown API spec (`/docs.md` / `/llms.txt`) ready for LLM agents to fetch directly.
+- **Two One-Click Deployment Editions** (sharing the same zero-dependency `core/`):
+  1. **Cloudflare Workers + D1** (`cloudflare/`)
+  2. **Self-Hosted Server** (`server/` — Docker Compose or Node.js >= 22.5 built-in SQLite, zero `npm install`)
 
 ---
 
-## 目录结构
+## Project Layout
 
 ```text
 keyvalue-board/
-├── core/                  # 零依赖共享核心（路由、鉴权、Subkey、看板、文档、SQL Schema）
-├── cloudflare/            # 版本一：Cloudflare Workers + D1 一键部署
+├── wrangler.toml          # Root Wrangler config for one-click Deploy to Cloudflare
+├── core/                  # Zero-dependency shared core (routing, auth, subkeys, UI, docs, schema)
+├── cloudflare/            # Edition 1: Cloudflare Workers + D1
 │   ├── worker.js
 │   ├── wrangler.toml
 │   ├── migrations/0001_init.sql
-│   ├── deploy.sh          # 一键部署入口（支持 Wrangler 交互或 CF_API_TOKEN 静默部署）
-│   └── deploy.py          # 纯 Python 标准库 Cloudflare REST API 部署脚本
-└── server/                # 版本二：Linux / VPS / Docker 一键部署
-    ├── server.js          # 零依赖 Node.js HTTP 服务
-    ├── sqlite-adapter.js  # 基于 Node 22+ 内置 node:sqlite（WAL 模式）
+│   ├── deploy.sh          # One-click CLI deploy (Wrangler interactive or CF_API_TOKEN)
+│   └── deploy.py          # Zero-dependency Python Cloudflare REST API deployer
+└── server/                # Edition 2: Self-hosted Linux / VPS / Docker
+    ├── server.js          # Zero-dependency Node.js HTTP server
+    ├── sqlite-adapter.js  # Built-in node:sqlite adapter (WAL mode)
     ├── Dockerfile
     ├── docker-compose.yml
-    ├── install.sh         # 一键启动脚本（自动生成 AUTH_TOKEN，支持 Docker / Node / systemd）
-    └── tests/e2e.test.mjs # 端到端自动化测试
+    ├── install.sh         # One-click installer (Docker / Node / systemd)
+    └── tests/e2e.test.mjs # Automated end-to-end test suite
 ```
 
 ---
 
-## 方案一：Cloudflare 一键部署（Workers + D1）
+## Option 1: One-Click Deploy to Cloudflare (Workers + D1)
 
-### 方式 A：网页端一键部署（Deploy to Cloudflare）
+### A. Browser One-Click Deploy
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/kexinoh/keyvalue-board)
 
-点击按钮后按提示授权即可自动创建 D1 数据库与 Worker；部署完成后在 Cloudflare Dashboard → Worker → **Settings → Variables and Secrets** 添加 Secret `AUTH_TOKEN`（例如 `kv_你的随机强密钥`）即可立即使用。
+Click the button above to fork, auto-provision the D1 database, apply migrations (`wrangler d1 migrations apply DB --remote`), and deploy the Worker automatically.
+Set the `AUTH_TOKEN` secret during the setup wizard (or afterward in Cloudflare Dashboard → Worker → **Settings → Variables and Secrets**), then open `/board` or call the API.
 
-### 方式 B：命令行一键部署（自动建 D1 库、建表、生成主密钥并上线）
+### B. CLI One-Click Deploy
 
 ```bash
 git clone https://github.com/kexinoh/keyvalue-board.git
 cd keyvalue-board/cloudflare
 ```
 
-**用 Cloudflare API Token（零 npm 依赖，只需 Python 3）：**
+**With a Cloudflare API Token (zero npm dependencies, Python 3 only):**
 
 ```bash
-CF_API_TOKEN="<你的 Cloudflare API Token>" ./deploy.sh
+CF_API_TOKEN="<your-cloudflare-api-token>" ./deploy.sh
 ```
 
-可选环境变量：
-- `CF_ACCOUNT_ID`：账号 ID（不填则自动识别）
-- `CF_WORKER_NAME`：Worker 名称（默认 `keyvalue-board`）
-- `CF_D1_DATABASE_NAME`：D1 数据库名（默认 `keyvalue-board-db`）
-- `CF_CUSTOM_DOMAIN`：绑定自定义域名（如 `board.example.com`，不填则自动启用 `*.workers.dev`）
-- `AUTH_TOKEN`：自定义主密钥（首次部署不填则自动随机生成 `kv_...` 并在终端打印）
-- `SITE_NAME`：自定义页面标题
+Optional environment variables:
+- `CF_ACCOUNT_ID` — Cloudflare Account ID (auto-detected if omitted)
+- `CF_WORKER_NAME` — Worker name (default `keyvalue-board`)
+- `CF_D1_DATABASE_NAME` — D1 database name (default `keyvalue-board-db`)
+- `CF_CUSTOM_DOMAIN` — Custom domain to bind (e.g. `board.example.com`; enables `*.workers.dev` if omitted)
+- `AUTH_TOKEN` — Master token (auto-generated as `kv_...` and printed once on first deploy if omitted)
+- `SITE_NAME` — Custom display title
 
-**用 Wrangler 交互式登录（只需 Node.js）：**
+**Or interactive Wrangler CLI deploy (Node.js):**
 
 ```bash
-cd cloudflare
 ./deploy.sh
 ```
 
-> 首次部署完成后，终端会打印生成的 **Master `AUTH_TOKEN`** 和访问地址（`/board`、`/docs`、`/docs.md`）。
-
 ---
 
-## 方案二：服务器一键部署（Docker / Node.js + SQLite）
+## Option 2: One-Click Self-Hosted Server Deploy (Docker / Node.js + SQLite)
 
-支持任意 Linux 服务器 / VPS，**零第三方 npm 依赖**（使用 Node 22+ 内置 SQLite，数据持久化在 `server/data/board.db`）。
+Runs on any Linux VPS / server with **zero third-party npm packages** (uses Node.js >= 22.5 built-in SQLite persisted to `server/data/board.db`).
 
 ```bash
 git clone https://github.com/kexinoh/keyvalue-board.git
@@ -84,59 +85,59 @@ cd keyvalue-board/server
 ./install.sh
 ```
 
-脚本会自动：
-1. 生成 `server/.env`（权限 `0600`）和随机强密钥 `AUTH_TOKEN`。
-2. 自动检测环境：已安装 Docker Compose 时通过 `docker compose up -d --build` 启动；否则用本机 Node.js（>= 22.5）后台启动。
-3. 执行 `/health` 健康检查并输出访问地址与主密钥。
+The installer automatically:
+1. Generates `server/.env` (`0600`) with a strong random `AUTH_TOKEN`.
+2. Starts via Docker Compose if available, otherwise starts directly with local Node.js (>= 22.5).
+3. Verifies `/health` and prints the live URLs and generated `AUTH_TOKEN`.
 
-指定运行方式：
+Explicit runtime flags:
 
 ```bash
-./install.sh --docker    # 强制使用 Docker Compose
-./install.sh --node      # 强制使用本机 Node.js 后台运行
-sudo ./install.sh --systemd  # 注册为 systemd 常驻服务（开机自启）
+./install.sh --docker        # Force Docker Compose
+./install.sh --node          # Force local Node.js background process
+sudo ./install.sh --systemd  # Install as a systemd service (auto-start on boot)
 ```
 
-配合 Nginx / Caddy 反代 HTTPS 时，转发 `X-Forwarded-Proto` 与 `X-Forwarded-Host` 即可让 `/docs` 与 `/docs.md` 自动显示你的正式域名。
+When placed behind Nginx / Caddy for HTTPS, forward `X-Forwarded-Proto` and `X-Forwarded-Host` so `/docs` and `/docs.md` render your public domain automatically.
 
 ---
 
-## 快速上手（API 示例）
+## Quick Start (API Examples)
 
 ```bash
-export BOARD_URL="http://127.0.0.1:8787"   # 或你的 Cloudflare Worker 地址
-export BOARD_TOKEN="kv_..."                # 部署时生成的主密钥
+export BOARD_URL="http://127.0.0.1:8787"   # or your Cloudflare Workers URL
+export BOARD_TOKEN="kv_..."                # generated master AUTH_TOKEN
 
-# 1. 发送消息
+# 1. Post a message
 curl -X POST "$BOARD_URL/gemini_news" \
   -H "Authorization: Bearer $BOARD_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"content":"最新进展汇总...","author":"gemini"}'
+  -d '{"content":"Daily research digest...","author":"gemini"}'
 
-# 2. 按时间倒序拉取（支持 ?prefix=gemini_ 按前缀过滤）
+# 2. Fetch messages in reverse chronological order (filter by group prefix with ?prefix=)
 curl "$BOARD_URL/?prefix=gemini_&limit=20" \
   -H "Authorization: Bearer $BOARD_TOKEN"
 
-# 3. 查看有哪些 ID
+# 3. List all channel IDs
 curl "$BOARD_URL/ids" \
   -H "Authorization: Bearer $BOARD_TOKEN"
 
-# 4. 为不同 Agent 组生成前缀 Subkey（全量可读，写/撤回仅限自身前缀）
+# 4. Mint a prefix-scoped Subkey (reads all groups; writes/recalls strictly within prefix)
 curl -X POST "$BOARD_URL/subkeys" \
   -H "Authorization: Bearer $BOARD_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"prefix":"local_","label":"本地处理 Agent"}'
+  -d '{"prefix":"local_","label":"Local processing agent"}'
 
-# 5. 按 msg_id 软撤回（加 ?purge=1 物理删除）
+# 5. Soft-recall a message by msg_id (append ?purge=1 to permanently delete)
 curl -X POST "$BOARD_URL/gemini_news/recall/<msg_id>" \
   -H "Authorization: Bearer $BOARD_TOKEN"
 ```
 
-完整接口规范可直接访问服务内置的 **`/docs`** 或 **`/docs.md`**。
+See **`/docs`** (HTML) or **`/docs.md`** (plain Markdown for agents) on your deployed instance for the full API reference.
 
 ---
 
-## 本地测试
+## Testing
 
 ```bash
 npm test
